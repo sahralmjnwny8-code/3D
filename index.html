@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>مهمة الفضاء</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050912;color:#fff;font-family:Arial,sans-serif}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{background:rgba(5,12,25,.78);border:1px solid rgba(130,190,255,.3);border-radius:14px;padding:10px 13px;backdrop-filter:blur(8px);box-shadow:0 5px 25px #0006}
+#top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+#status{font-weight:bold;color:#8de7ff}#tasks{font-size:13px;line-height:1.6;max-width:190px}
+#hint{position:absolute;bottom:105px;left:50%;transform:translateX(-50%);text-align:center;min-width:220px}
+#controls{position:absolute;bottom:15px;left:15px;right:15px;display:flex;justify-content:space-between;align-items:end;pointer-events:auto}
+.pad{display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px;gap:5px}
+button{border:1px solid #8bdfff88;background:#0d2946dd;color:white;border-radius:12px;font-size:17px;font-weight:bold;padding:10px;touch-action: manipulation}
+button:active{background:#17649a}
+.pad button{padding:0;font-size:20px}.up{grid-column:2}.left{grid-column:1;grid-row:2}.down{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}
+.actions{display:flex;flex-direction:column;gap:8px}.actions button{min-width:94px}
+#overlay{position:fixed;inset:0;background:radial-gradient(ellipse,#152b45ee,#030711f5);display:flex;align-items:center;justify-content:center;padding:22px;z-index:5}
+#card{max-width:460px;width:100%;text-align:center;padding:26px;border:1px solid #5ebbe788;border-radius:22px;background:#08182beF;box-shadow:0 20px 80px #000b}
+h1{margin:0 0 10px;color:#8de7ff;font-size:30px}p{line-height:1.7;color:#d3e5f4}
+#start{font-size:18px;padding:13px 25px;background:#087eaa;border:0}
+.small{font-size:12px;color:#9bb4ca}
+#report{display:none;position:absolute;inset:0;align-items:center;justify-content:center;background:#030711dd;pointer-events:auto}
+#report .panel{max-width:340px;text-align:center}
+@media(min-width:800px){#controls{left:30px;right:30px}.pad button{width:55px;height:55px}.actions button{min-width:120px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div id="top">
+  <div class="panel"><div id="status">استكشف السفينة</div><div class="small" id="role">الدور: طاقم</div></div>
+  <div class="panel" id="tasks">المهام: <span id="count">0 / 3</span><br><span id="taskNames">فعّل 3 أجهزة مضيئة</span></div>
+ </div>
+ <div id="hint" class="panel">تحرّك نحو الأجهزة المضيئة وأكمل مهامك</div>
+ <div id="controls">
+  <div class="pad">
+   <button class="up" data-move="up">▲</button><button class="left" data-move="left">◀</button>
+   <button class="down" data-move="down">▼</button><button class="right" data-move="right">▶</button>
+  </div>
+  <div class="actions"><button id="use">استخدام</button><button id="reportBtn">بلاغ</button></div>
+ </div>
+ <div id="report"><div class="panel"><h2 id="reportTitle">اجتماع طارئ</h2><p id="reportText"></p><button id="continue">متابعة الجولة</button></div></div>
+</div>
+<div id="overlay"><div id="card">
+ <h1>مهمة الفضاء</h1>
+ <p>لعبة ثلاثية الأبعاد أصلية مستوحاة من ألعاب الاستنتاج والخداع.<br>أنجز المهام، راقب تصرفات الطاقم، واكتشف المخادع قبل فوات الأوان.</p>
+ <p class="small">التحكم: أزرار الحركة أو WASD والأسهم. اسحب الشاشة لتغيير اتجاه النظر. اقترب من الجهاز ثم اضغط «استخدام».</p>
+ <button id="start">ابدأ المهمة</button>
+ <p class="small">نسخة تجريبية فردية: لاعب واحد و11 شخصية آلية. لا يوجد اتصال أونلاين أو صوت مشترك بعد.</p>
+ </div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const mount=document.getElementById('game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x07111d);scene.fog=new THREE.Fog(0x07111d,18,48);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,100);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x9ccfff,0x263044,2.0));
+const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-7,13,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const floorMat=new THREE.MeshStandardMaterial({color:0x263747,roughness:.8});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(34,26),floorMat);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const grid=new THREE.GridHelper(34,34,0x41627a,0x314657);grid.position.y=.012;scene.add(grid);
+const wallMat=new THREE.MeshStandardMaterial({color:0x14283b,metalness:.45,roughness:.6});
+function wall(x,z,w,d,h=2.7){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallMat);m.position.set(x,h/2,z);m.castShadow=true;m.receiveShadow=true;scene.add(m)}
+wall(0,-13,34,.5);wall(0,13,34,.5);wall(-17,0,.5,26);wall(17,0,.5,26);
+wall(-7,-5,.5,9);wall(7,5,.5,9);wall(0,7,9,.5);wall(0,-7,9,.5);
+const accent=new THREE.MeshStandardMaterial({color:0x1b5974,emissive:0x07334c,roughness:.35});
+function crate(x,z,s=1){let m=new THREE.Mesh(new THREE.BoxGeometry(s,1,s),new THREE.MeshStandardMaterial({color:0x344b5e,metalness:.5,roughness:.6}));m.position.set(x,.5,z);m.castShadow=true;m.receiveShadow=true;scene.add(m)}
+[[-12,-8],[-11,8],[12,-8],[11,8],[-3,10],[3,-10]].forEach(([x,z])=>crate(x,z,1.4));
+function makeCrew(color,x,z,name){
+ const g=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.43,.8,5,10),new THREE.MeshStandardMaterial({color,metalness:.18,roughness:.38}));body.position.y=.85;body.castShadow=true;g.add(body);
+ const visor=new THREE.Mesh(new THREE.SphereGeometry(.29,18,12),new THREE.MeshStandardMaterial({color:0x8ddcff,metalness:.65,roughness:.16,emissive:0x102e45}));visor.scale.set(1.25,.65,.42);visor.position.set(0,1.22,.34);g.add(visor);
+ const pack=new THREE.Mesh(new THREE.BoxGeometry(.48,.65,.25),new THREE.MeshStandardMaterial({color:0x263849,metalness:.4}));pack.position.set(0,.85,-.4);g.add(pack);
+ g.position.set(x,0,z);scene.add(g);g.userData={name};return g;
+}
+const player=makeCrew(0x21a8df,0,0,'أنت');
+const botColors=[0xe34e5b,0x62c978,0xe6b84b,0x9d75df,0xe58c4c,0x42c4b7,0xd56fa8,0x9ab3c9,0xb6d65a,0xd58a43,0x7c8cff];
+const botNames=['أحمر','أخضر','أصفر','بنفسجي','برتقالي','فيروزي','وردي','فضي','ليموني','نحاسي','أزرق'];
+const spawn=[[-12,-9],[12,-9],[-12,9],[12,9],[0,10],[-5,-10],[5,10],[-10,0],[10,0],[5,-10],[-5,10]];
+const bots=botColors.map((c,i)=>({mesh:makeCrew(c,spawn[i][0],spawn[i][1],botNames[i]),alive:true,angle:Math.random()*6.28,target:null,think:0}));
+const taskPositions=[[-12,0],[11,0],[0,10]];
+const taskMeshes=[];
+taskPositions.forEach(([x,z],i)=>{let base=new THREE.Mesh(new THREE.BoxGeometry(1.2,.85,.55),new THREE.MeshStandardMaterial({color:0x254c63,metalness:.5}));base.position.set(x,.55,z);base.castShadow=true;scene.add(base);let orb=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),new THREE.MeshStandardMaterial({color:0x27f2c2,emissive:0x0b9e79,emissiveIntensity:2}));orb.position.set(x,.95,z+.32);scene.add(orb);taskMeshes.push({base,orb,done:false});});
+const keys={};let mobile={up:false,down:false,left:false,right:false};let completed=0,started=false,ended=false,nearTask=null,role='crew',impostorIndex=Math.floor(Math.random()*bots.length),lastAttack=0,reported=false,yaw=0,pitch=0,attackWarning=0;
+const obstacles=[[-7,-5,.5,9],[7,5,.5,9],[0,7,9,.5],[0,-7,9,.5],[-12,-8,1.4,1.4],[-11,8,1.4,1.4],[12,-8,1.4,1.4],[11,8,1.4,1.4],[-3,10,1.4,1.4],[3,-10,1.4,1.4]];
+const status=document.getElementById('status'),hint=document.getElementById('hint'),count=document.getElementById('count'),roleEl=document.getElementById('role');
+function say(t){hint.textContent=t}
+function dist(a,b){return Math.hypot(a.position.x-b.position.x,a.position.z-b.position.z)}
+function moveActor(obj,dx,dz,speed){const r=.48;let nx=THREE.MathUtils.clamp(obj.position.x+dx*speed,-15.8,15.8),nz=THREE.MathUtils.clamp(obj.position.z+dz*speed,-11.8,11.8);const blocked=(x,z)=>obstacles.some(([ox,oz,w,d])=>Math.abs(x-ox)<w/2+r&&Math.abs(z-oz)<d/2+r);if(!blocked(nx,obj.position.z))obj.position.x=nx;if(!blocked(obj.position.x,nz))obj.position.z=nz;if(dx||dz)obj.rotation.y=Math.atan2(dx,dz)}
+function nearestTask(){let best=null,bd=2.2;for(const t of taskMeshes){if(t.done)continue;let p=new THREE.Vector3(t.base.position.x,0,t.base.position.z);let d=dist(player,p);if(d<bd){bd=d;best=t}}return best}
+function doUse(){if(!started||ended)return;if(role==='impostor'){say('أنت المخادع! اقترب من أحد أفراد الطاقم واضغط استخدام.');let target=bots.find(b=>b.alive&&dist(player,b.mesh)<1.8);if(target){target.alive=false;scene.remove(target.mesh);say('تم إخراج لاعب من الجولة. لا تلفت الانتباه!');if(bots.filter(b=>b.alive).length<=1)finish(false);}return}
+ let t=nearestTask();if(t){t.done=true;completed++;t.orb.material.color.set(0x777777);t.orb.material.emissive.set(0x111111);count.textContent=completed+' / 3';say('ممتاز! تم إنجاز المهمة.');if(completed===3)finish(true)}else say('اقترب أكثر من جهاز المهمة المضيء.')}
+function showMeeting(title,text){document.getElementById('reportTitle').textContent=title;document.getElementById('reportText').textContent=text;document.getElementById('report').style.display='flex';}
+function finish(win){ended=true;const title=win?'فوز الطاقم!':(role==='impostor'?'فوز المخادع!':'انتهت الجولة');const message=win?'أنجزت جميع المهام بنجاح. أحسنت!':(role==='impostor'?'نجح المخادع في تقليل عدد أفراد الطاقم.':'اقترب منك المخادع وانتهت الجولة. حاول مرة أخرى.');showMeeting(title,message);}
+function report(){if(!started||ended)return;let dead=bots.filter(b=>!b.alive).length;if(dead===0){say('لا يوجد شيء للإبلاغ عنه حالياً.');return}showMeeting('اجتماع طارئ','تم استدعاء اجتماع بعد اكتشاف لاعب خارج الجولة. راقب تحركات الشخصيات في الجولة القادمة.');}
+document.getElementById('use').onclick=doUse;document.getElementById('reportBtn').onclick=report;
+document.getElementById('continue').onclick=()=>{document.getElementById('report').style.display='none';if(ended)location.reload()};
+document.getElementById('start').onclick=()=>{started=true;document.getElementById('overlay').style.display='none';if(Math.random()<.25){role='impostor';roleEl.textContent='الدور: مخادع';say('أنت المخادع! اقترب من أحد أفراد الطاقم واضغط استخدام.');}else{role='crew';roleEl.textContent='الدور: طاقم';say('أنجز 3 مهام وانتبه للمخادع بين 11 لاعباً آلياً.');}};
+document.querySelectorAll('[data-move]').forEach(b=>{let k=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();mobile[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>mobile[k]=false));});
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '||e.key.toLowerCase()==='e')doUse()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(!dragging||!started)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.003,-.65,.65)});['pointerup','pointercancel'].forEach(ev=>renderer.domElement.addEventListener(ev,()=>dragging=false));
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+let clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(started&&!ended){
+ let strafe=(keys.d||keys.arrowright||mobile.right?1:0)-(keys.a||keys.arrowleft||mobile.left?1:0);
+ let forward=(keys.w||keys.arrowup||mobile.up?1:0)-(keys.s||keys.arrowdown||mobile.down?1:0);
+ let len=Math.hypot(strafe,forward)||1;strafe/=len;forward/=len;const dx=Math.cos(yaw)*strafe+Math.sin(yaw)*forward,dz=Math.sin(yaw)*strafe-Math.cos(yaw)*forward;moveActor(player,dx,dz,dt*5);
+ bots.forEach((b,i)=>{if(!b.alive)return;b.think-=dt;if(b.think<=0){b.think=1.5+Math.random()*2;b.angle+= (Math.random()-.5)*2.4;b.target=new THREE.Vector3(Math.cos(b.angle)*13,0,Math.sin(b.angle)*9)}if(b.target){let vx=b.target.x-b.mesh.position.x,vz=b.target.z-b.mesh.position.z,l=Math.hypot(vx,vz)||1;moveActor(b.mesh,vx/l,vz/l,dt*(role==='impostor'&&i===impostorIndex?2.2:1.35));}
+ if(role==='crew'&&i===impostorIndex&&dist(player,b.mesh)<1.35&&performance.now()-lastAttack>9000){lastAttack=performance.now();attackWarning=1.2;say('تحذير! المخادع قريب منك، ابتعد بسرعة!');}
+ });
+ if(attackWarning>0){attackWarning-=dt;if(attackWarning<=0&&role==='crew'&&bots[impostorIndex]?.alive&&dist(player,bots[impostorIndex].mesh)<1.55)finish(false);}
+ nearTask=nearestTask();if(nearTask&&role==='crew')say('اضغط «استخدام» لإكمال المهمة.'); 
+ if(role==='impostor'&&bots.some(b=>b.alive&&dist(player,b.mesh)<1.8))say('اضغط «استخدام» لإخراج لاعب قريب.');
+}
+camera.position.set(player.position.x,1.58,player.position.z);const look=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));camera.lookAt(camera.position.clone().add(look));
+renderer.render(scene,camera);}
+animate();
+</script>
+</body></html>
