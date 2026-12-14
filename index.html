@@ -5,6 +5,59 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>مهمة الفضاء</title>
 <style>
+/* ===== Main menu and lobby UI ===== */
+#menuShell{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;background:radial-gradient(ellipse at 78% 42%,#245b61 0%,#123c45 42%,#071b29 100%);color:#f2ffff;overflow:auto}
+.menuTop{height:54px;min-height:54px;margin:10px 16px 0;padding:8px 14px;border:2px solid #07131b;border-radius:13px;background:#17272c;box-shadow:0 4px 0 #061219;display:flex;align-items:center;gap:12px}
+.onlineDot{width:15px;height:15px;border-radius:50%;background:#35f28c;box-shadow:0 0 13px #35f28c}
+.menuNick{font-weight:bold;letter-spacing:2px;color:#e7ffff}
+.friendsBtn{margin-inline-start:auto;background:#477f7b;border:1px solid #79b9ad;border-radius:8px;padding:8px 28px}
+.menuBody{display:grid;grid-template-columns:minmax(210px,30%) 1fr;gap:14px;padding:14px 18px 18px;min-height:0;flex:1}
+.menuSide{display:flex;flex-direction:column;gap:9px;min-width:0}
+.brandTitle{font-size:clamp(30px,5vw,58px);font-weight:300;letter-spacing:2px;text-align:center;color:#f4ffff;text-shadow:0 2px 0 #315d5b;margin:0 0 4px}
+.sideFrame,.mainFrame{border:5px solid #1b2a30;outline:1px solid #7ca5a0;border-radius:18px;background:linear-gradient(145deg,#26373a,#101a20);box-shadow:inset 0 0 0 2px #718b88,0 8px 20px #0008;padding:10px}
+.sideFrame{display:flex;flex-direction:column;gap:7px;flex:1}
+.sideBtn{min-height:48px;text-align:right;background:linear-gradient(110deg,#21d7bd 0%,#23d9bf 68%,#8af0df 68%,#36d8c1 100%);color:#073b3c;border:2px solid #071e25;border-radius:9px;font-size:clamp(15px,2vw,22px);font-weight:900;box-shadow:0 3px 0 #06151a}
+.sideBtn.secondary{background:#477d78;color:#d7f6ed;font-size:15px;min-height:40px}
+.sideBtn:active,.tile:active{transform:translateY(2px)}
+.menuVersion{font-size:11px;color:#a9c5c2;text-align:center}
+.mainFrame{position:relative;min-height:390px;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(135deg,#19272b,#111b20)}
+.mainFrame:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 80% 20%,#35565a55,transparent 35%),linear-gradient(120deg,transparent 60%,#ffffff0c 60%,transparent 68%);pointer-events:none}
+.screen{position:relative;z-index:1;display:none;flex:1;min-height:0}
+.screen.active{display:flex;flex-direction:column}
+.screenHead{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #78928d66;padding:8px 6px 14px;margin-bottom:16px;font-size:24px}
+.backBtn{background:#477f7b;border:1px solid #83b8aa;padding:8px 20px;border-radius:8px;font-size:14px}
+.tileGrid{display:grid;grid-template-columns:repeat(2,minmax(130px,220px));justify-content:center;align-content:center;gap:12px;flex:1}
+.tile{padding:0;overflow:hidden;border:2px solid #050f15;border-radius:10px;background:#182b35;box-shadow:0 4px 0 #050d12;min-height:185px;display:flex;flex-direction:column}
+.tileArt{display:flex;align-items:center;justify-content:center;flex:1;min-height:120px;font-size:58px;background:radial-gradient(circle at 50% 35%,#496d75,#15232e 70%);color:#dff}
+.tileLabel{background:linear-gradient(100deg,#22d9bf,#7ff1dc);color:#064447;padding:10px;font-weight:900;font-size:20px;text-align:center}
+.tileSub{background:#477f7b;color:#d8f5ee;font-size:13px;padding:8px;text-align:center}
+.createLayout{display:grid;grid-template-columns:minmax(150px,30%) 1fr;gap:18px;flex:1;align-items:center}
+.mapPreview{border:4px solid #526d6d;border-radius:14px;min-height:300px;background:radial-gradient(circle at 50% 30%,#376c77,#101e2b 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:54px}
+.mapPreview strong{font-size:19px;background:#13262d;padding:10px;width:100%;margin-top:auto}
+.createForm{display:flex;flex-direction:column;gap:10px}
+.tabRow{display:flex;gap:7px}
+.tabRow button{flex:1;background:#477f7b}
+.tabRow button.selected{background:#22d9bf;color:#073b3c}
+.settingRow{display:grid;grid-template-columns:105px 1fr;gap:8px;align-items:center;font-size:13px}
+.settingRow label{color:#b9d6d0}
+.settingRow select,.settingRow input{width:100%;padding:9px;border-radius:7px;border:1px solid #7eb7ae;background:#0b1d28;color:white}
+.choiceRow{display:flex;flex-wrap:wrap;gap:6px}
+.choiceRow button{flex:1;background:#101e29;border:1px solid #78928d}
+.choiceRow button.selected{background:#22d9bf;color:#063b3d}
+.primaryAction{background:#22d9bf;color:#063b3d;border:2px solid #061b20;border-radius:9px;padding:12px 22px;font-size:19px;font-weight:900;align-self:center;min-width:190px}
+.lobbyLayout{display:grid;grid-template-columns:1fr minmax(190px,28%);gap:14px;flex:1;min-height:0}
+.lobbyStage{position:relative;border:2px solid #607b7b;border-radius:12px;background:radial-gradient(ellipse at 50% 40%,#334c58,#0a121d 75%);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.lobbyCrew{display:flex;flex-wrap:wrap;gap:15px;justify-content:center;max-width:480px}
+.crewToken{width:54px;height:70px;border-radius:24px 24px 18px 18px;background:var(--crew);border:3px solid #101a22;box-shadow:inset -7px -5px #0003;position:relative}
+.crewToken:before{content:"";position:absolute;top:13px;right:-3px;width:28px;height:15px;border-radius:12px;background:#a9e8f4;border:3px solid #243b49}
+.crewToken:after{content:"";position:absolute;bottom:-5px;right:3px;width:42px;height:12px;border-radius:8px;background:var(--crew);border-bottom:3px solid #101a22}
+.lobbyPanel{background:#15242b;border:2px solid #657e7d;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:9px;font-size:13px}
+.roomCode{font-size:25px;letter-spacing:3px;color:#30e5c5;font-weight:900;text-align:center;direction:ltr}
+.lobbyPanel button{font-size:13px}
+.lobbyNote{font-size:12px;color:#f3d68b;line-height:1.6;text-align:center}
+#menuToast{position:fixed;z-index:15;bottom:18px;left:50%;transform:translateX(-50%);background:#0b202b;border:1px solid #4eaaa0;border-radius:10px;padding:11px 16px;display:none;max-width:90%;text-align:center}
+@media(max-width:700px){.menuTop{margin:6px 7px 0;height:46px;min-height:46px}.menuBody{grid-template-columns:1fr;gap:8px;padding:8px;overflow:auto}.menuSide{display:block}.brandTitle{font-size:31px;margin:0 0 5px}.sideFrame{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:6px}.sideBtn{min-height:38px;padding:6px;font-size:13px;text-align:center}.sideBtn.secondary{font-size:11px;min-height:34px}.menuVersion{display:none}.mainFrame{min-height:450px;padding:7px}.screenHead{font-size:19px;margin-bottom:10px}.tileGrid{grid-template-columns:repeat(2,minmax(115px,1fr));gap:8px}.tile{min-height:155px}.tileArt{min-height:95px;font-size:43px}.tileLabel{font-size:16px;padding:8px}.createLayout{grid-template-columns:1fr;gap:8px}.mapPreview{min-height:105px;font-size:28px}.mapPreview strong{font-size:14px;padding:5px}.createForm{gap:7px}.settingRow{grid-template-columns:85px 1fr;font-size:12px}.settingRow select,.settingRow input{padding:7px}.lobbyLayout{grid-template-columns:1fr;grid-template-rows:1fr auto}.lobbyStage{min-height:170px}.lobbyPanel{display:grid;grid-template-columns:1fr 1fr;gap:6px}.roomCode{font-size:19px}.lobbyNote{grid-column:1/-1}.primaryAction{font-size:16px;padding:9px}.screenHead .backBtn{padding:7px 12px}}
+
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050912;color:#fff;font-family:Arial,sans-serif}
 #game{position:fixed;inset:0}canvas{display:block;touch-action:none}#controls{touch-action:none}
 #hud{position:fixed;inset:0;pointer-events:none}
@@ -46,6 +99,63 @@ h1{margin:0 0 10px;color:#8de7ff;font-size:30px}p{line-height:1.7;color:#d3e5f4}
  </div>
  <div id="report"><div class="panel"><h2 id="reportTitle">اجتماع طارئ</h2><p id="reportText"></p><div id="voteChoices"></div><button id="continue">متابعة الجولة</button></div></div>
 </div>
+
+<div id="menuShell">
+ <div class="menuTop"><span class="onlineDot"></span><span class="menuNick">رائد الفضاء</span><button class="friendsBtn" id="friendsBtn">الأصدقاء</button></div>
+ <div class="menuBody">
+  <aside class="menuSide"><h1 class="brandTitle">مهمة الفضاء</h1><div class="sideFrame">
+   <button class="sideBtn" data-go="playScreen">🚀　العب</button>
+   <button class="sideBtn" data-info="المخزون">📦　المخزون</button>
+   <button class="sideBtn" data-info="المتجر">🛍️　المتجر</button>
+   <button class="sideBtn secondary" data-info="الأخبار">📢　الأخبار</button>
+   <button class="sideBtn secondary" data-info="حساب اللاعب">🪪　حساب اللاعب</button>
+   <button class="sideBtn secondary" data-info="الإعدادات">⚙️　الإعدادات</button>
+  </div><div class="menuVersion">نسخة تجريبية • مهمة الفضاء 3D</div></aside>
+  <main class="mainFrame">
+   <section class="screen active" id="homeScreen"><div class="screenHead"><span>مرحباً بك في المحطة</span><span class="small">جاهز للمهمة؟</span></div><div class="tileGrid">
+    <button class="tile" data-go="playScreen"><span class="tileArt">🚀</span><span class="tileLabel">العب الآن</span></button>
+    <button class="tile" data-info="تخصيص الشخصية"><span class="tileArt">🧑‍🚀</span><span class="tileLabel">تخصيص</span></button>
+   </div></section>
+   <section class="screen" id="playScreen"><div class="screenHead"><button class="backBtn" data-go="homeScreen">◀ رجوع</button><span>اختر طريقة اللعب</span></div><div class="tileGrid">
+    <button class="tile" data-go="localScreen"><span class="tileArt">🛰️👨‍🚀</span><span class="tileLabel">محلي</span></button>
+    <button class="tile" data-go="onlineScreen"><span class="tileArt">🌐👥</span><span class="tileLabel">أونلاين</span></button>
+    <button class="tile" data-start-practice><span class="tileArt">🎯</span><span class="tileLabel">تدريب</span></button>
+    <button class="tile" data-info="طريقة اللعب"><span class="tileArt">❔</span><span class="tileLabel">كيف تلعب</span></button>
+   </div></section>
+   <section class="screen" id="localScreen"><div class="screenHead"><button class="backBtn" data-go="playScreen">◀ رجوع</button><span>اللعب المحلي</span></div><div class="tileGrid">
+    <button class="tile" data-create-room><span class="tileArt">🛠️</span><span class="tileLabel">إنشاء تجربة</span></button>
+    <button class="tile" data-start-practice><span class="tileArt">🎮</span><span class="tileLabel">ابدأ التدريب</span></button>
+   </div></section>
+   <section class="screen" id="onlineScreen"><div class="screenHead"><button class="backBtn" data-go="playScreen">◀ رجوع</button><span>الأونلاين</span></div><div class="tileGrid">
+    <button class="tile" data-create-room><span class="tileArt">🧑‍🚀👥</span><span class="tileLabel">إنشاء غرفة</span></button>
+    <button class="tile" data-go="enterScreen"><span class="tileArt">🔢</span><span class="tileLabel">إدخال رمز</span></button>
+    <button class="tile" data-find-room><span class="tileArt">🔎🌌</span><span class="tileLabel">البحث عن غرفة</span></button>
+   </div></section>
+   <section class="screen" id="enterScreen"><div class="screenHead"><button class="backBtn" data-go="onlineScreen">◀ رجوع</button><span>دخول غرفة</span></div><div class="createForm" style="max-width:360px;margin:auto;width:100%"><p>أدخل رمز الغرفة للمتابعة.</p><input id="joinCode" maxlength="8" placeholder="رمز الغرفة" style="padding:14px;border-radius:8px;text-align:center;text-transform:uppercase;letter-spacing:4px"><button class="primaryAction" id="joinBtn">متابعة</button><p class="lobbyNote">الاتصال بغرف اللاعبين الحقيقيين غير مفعّل في هذه النسخة.</p></div></section>
+   <section class="screen" id="createScreen"><div class="screenHead"><button class="backBtn" data-go="onlineScreen">◀ رجوع</button><span>إنشاء غرفة</span></div><div class="createLayout">
+    <div class="mapPreview"><span>🪐 🚀</span><strong id="mapName">محطة النجوم</strong></div>
+    <div class="createForm">
+     <div class="tabRow"><button class="selected">عام</button><button data-info="إعدادات المحادثة">المحادثة</button></div>
+     <p class="small">خصص الغرفة قبل بدء التجربة.</p>
+     <div class="settingRow"><label>نوع الجولة</label><select id="roomMode"><option>كلاسيكي</option><option>اختباء وبحث</option></select></div>
+     <div class="settingRow"><label>الخريطة</label><select id="roomMap"><option>محطة النجوم</option><option>المختبر</option><option>القاعدة القمرية</option></select></div>
+     <div class="settingRow"><label>عدد اللاعبين</label><select id="roomCapacity"><option>12</option><option>10</option><option>8</option><option>6</option></select></div>
+     <div class="settingRow"><label>عدد المتحوّلين</label><select id="roomMorphs"><option>1</option><option>2</option></select></div>
+     <div class="settingRow"><label>حد الاستبعادات</label><select id="roomOuts"><option>3</option><option>2</option><option>4</option></select></div>
+     <div class="settingRow"><label>مدة التنكر</label><select id="roomMorphTime"><option>30</option><option>20</option><option>45</option></select></div>
+     <div class="settingRow"><label>المنطقة</label><select><option>آسيا</option><option>أوروبا</option><option>أمريكا</option></select></div>
+     <button class="primaryAction" id="createRoomBtn">إنشاء الغرفة</button>
+    </div>
+   </div></section>
+   <section class="screen" id="lobbyScreen"><div class="screenHead"><button class="backBtn" data-go="onlineScreen">◀ رجوع</button><span>غرفة الانتظار</span></div><div class="lobbyLayout">
+    <div class="lobbyStage"><div class="lobbyCrew"><span class="crewToken" style="--crew:#e65d52"></span><span class="crewToken" style="--crew:#42c4b8"></span><span class="crewToken" style="--crew:#d9b84d"></span><span class="crewToken" style="--crew:#8d78dc"></span><span class="crewToken" style="--crew:#e48c4c"></span><span class="crewToken" style="--crew:#6c9dd1"></span></div></div>
+    <div class="lobbyPanel"><span>رمز الغرفة</span><div class="roomCode" id="roomCode">------</div><button id="copyCode">نسخ الرمز</button><span>إعدادات الغرفة</span><strong id="lobbySummary">12 لاعباً • محطة النجوم</strong><button id="privacyBtn">الخصوصية: خاصة</button><button data-go="createScreen">تعديل الإعدادات</button><p class="lobbyNote">هذه غرفة عرض تجريبية محلية؛ لم يتم ربط لاعبين عبر الإنترنت بعد.</p><button class="primaryAction" id="launchLobby">ابدأ التجربة</button></div>
+   </div></section>
+   <section class="screen" id="infoScreen"><div class="screenHead"><button class="backBtn" data-go="homeScreen">◀ رجوع</button><span id="infoTitle">معلومات</span></div><div style="margin:auto;text-align:center;max-width:440px"><div style="font-size:55px">✨</div><p id="infoText">هذه الميزة قيد التطوير.</p><button class="primaryAction" data-go="homeScreen">حسناً</button></div></section>
+  </main>
+ </div>
+</div><div id="menuToast"></div>
+
 <div id="overlay"><div id="card">
  <h1>مهمة الفضاء</h1>
  <p>لعبة ثلاثية الأبعاد أصلية مستوحاة من ألعاب الاستنتاج والخداع.<br>أنجز المهام، راقب تصرفات الطاقم، واكتشف المخادع قبل فوات الأوان.</p>
@@ -119,12 +229,33 @@ function finish(win){ended=true;const title=win?'فوز الطاقم!':(role==='
 function report(){if(!started||ended)return;showMeeting('اجتماع طارئ','اجتماع تجريبي: اختر لاعباً للتصويت عليه.');const box=document.getElementById('voteChoices');box.innerHTML='';bots.forEach((b,i)=>{if(!b.alive)return;const btn=document.createElement('button');btn.textContent=b.mesh.userData.name;btn.onclick=()=>{const correct=role==='crew'&&i===impostorIndex;document.getElementById('reportText').textContent=correct?'تم كشف المتحوّل!':'لم يتم اختيار المتحوّل.';box.innerHTML='';if(correct)finish(true);};box.appendChild(btn);});}
 document.getElementById('use').onclick=doUse;document.getElementById('reportBtn').onclick=report;
 document.getElementById('continue').onclick=()=>{document.getElementById('report').style.display='none';if(ended)location.reload()};
-document.getElementById('start').onclick=()=>{maxOut=Number(document.getElementById('maxOut').value);morphDuration=Number(document.getElementById('morphTime').value);started=true;document.getElementById('overlay').style.display='none';if(Math.random()<.25){role='impostor';impostorIndex=-1;roleEl.textContent='الدور: متحوّل';document.getElementById('morph').style.display='block';say('أنت المتحوّل! تنكّر ثم تحرّك بين الطاقم.');}else{role='crew';impostorIndex=Math.floor(Math.random()*bots.length);roleEl.textContent='الدور: طاقم';say('أنجز 3 مهام وانتبه للمتحوّل بين أفراد الطاقم.');}};
+document.getElementById('start').onclick=()=>{document.getElementById('menuShell').style.display='none';maxOut=Number(document.getElementById('maxOut').value);morphDuration=Number(document.getElementById('morphTime').value);started=true;document.getElementById('overlay').style.display='none';if(Math.random()<.25){role='impostor';impostorIndex=-1;roleEl.textContent='الدور: متحوّل';document.getElementById('morph').style.display='block';say('أنت المتحوّل! تنكّر ثم تحرّك بين الطاقم.');}else{role='crew';impostorIndex=Math.floor(Math.random()*bots.length);roleEl.textContent='الدور: طاقم';say('أنجز 3 مهام وانتبه للمتحوّل بين أفراد الطاقم.');}};
 document.getElementById('morph').onclick=()=>{if(!started||ended||role!=='impostor')return;if(performance.now()<morphUntil){say('التنكّر نشط بالفعل.');return;}const target=bots.find(b=>b.alive&&dist(player,b.mesh)<5);if(!target){say('اقترب من أحد أفراد الطاقم لتقليد مظهره.');return;}originalColors=[];player.children.forEach(o=>{if(o.material&&o.material.color){originalColors.push([o,o.material.color.getHex()]);o.material.color.copy(target.mesh.children[0].material.color);}});morphUntil=performance.now()+morphDuration*1000;say('أنت متنكر الآن لمدة '+morphDuration+' ثانية.');};
 document.querySelectorAll('[data-move]').forEach(b=>{const k=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();mobile[k]=true;try{b.setPointerCapture(e.pointerId)}catch(_){}});b.addEventListener('contextmenu',e=>e.preventDefault());});\naddEventListener('pointerup',()=>{mobile.up=mobile.down=mobile.left=mobile.right=false;});addEventListener('pointercancel',()=>{mobile.up=mobile.down=mobile.left=mobile.right=false;});
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '||e.key.toLowerCase()==='e')doUse()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(!dragging||!started)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.003,-.65,.65)});['pointerup','pointercancel'].forEach(ev=>renderer.domElement.addEventListener(ev,()=>dragging=false));
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+
+/* Menu navigation and room-setup prototype */
+const menuShell=document.getElementById('menuShell');
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));}
+function toast(msg){const t=document.getElementById('menuToast');t.textContent=msg;t.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.style.display='none',2600);}
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>showScreen(b.dataset.go)));
+document.querySelectorAll('[data-info]').forEach(b=>b.addEventListener('click',()=>{document.getElementById('infoTitle').textContent=b.dataset.info;document.getElementById('infoText').textContent=b.dataset.info+' — هذه الصفحة قيد التطوير وستضاف في تحديث لاحق.';showScreen('infoScreen')}));
+document.getElementById('friendsBtn').onclick=()=>toast('قائمة الأصدقاء قيد التطوير.');
+document.querySelectorAll('[data-create-room]').forEach(b=>b.onclick=()=>showScreen('createScreen'));
+document.querySelectorAll('[data-start-practice]').forEach(b=>b.onclick=()=>{menuShell.style.display='none';document.getElementById('overlay').style.display='flex';});
+document.getElementById('roomMap').onchange=e=>document.getElementById('mapName').textContent=e.target.value;
+let roomPrivacy='خاصة';
+function makeRoomCode(){const chars='ABCDEFGHJKLMNPQRSTUVWXYZ';let s='';for(let i=0;i<6;i++)s+=chars[Math.floor(Math.random()*chars.length)];return s;}
+document.getElementById('createRoomBtn').onclick=()=>{const code=makeRoomCode();document.getElementById('roomCode').textContent=code;document.getElementById('lobbySummary').textContent=document.getElementById('roomCapacity').value+' لاعباً • '+document.getElementById('roomMap').value+' • '+document.getElementById('roomMode').value;document.getElementById('playerCount').value='12';document.getElementById('morphCount').value=document.getElementById('roomMorphs').value==='1'?'1':'1';document.getElementById('maxOut').value=document.getElementById('roomOuts').value;document.getElementById('morphTime').value=document.getElementById('roomMorphTime').value;showScreen('lobbyScreen');};
+document.getElementById('copyCode').onclick=()=>{const code=document.getElementById('roomCode').textContent;if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(code).then(()=>toast('تم نسخ الرمز التجريبي: '+code)).catch(()=>toast('رمز الغرفة: '+code));else toast('رمز الغرفة: '+code);};
+document.getElementById('privacyBtn').onclick=()=>{roomPrivacy=roomPrivacy==='خاصة'?'عامة':'خاصة';document.getElementById('privacyBtn').textContent='الخصوصية: '+roomPrivacy;};
+document.getElementById('launchLobby').onclick=()=>{menuShell.style.display='none';document.getElementById('overlay').style.display='flex';document.getElementById('start').click();};
+document.getElementById('joinBtn').onclick=()=>toast('الدخول برمز غرفة أونلاين غير متاح حتى يتم ربط خادم اللعب.');
+document.getElementById('joinCode').addEventListener('input',e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''));
+document.querySelectorAll('.tabRow button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tabRow button').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');if(b.textContent==='المحادثة')toast('إعدادات المحادثة ستتوفر بعد إضافة نظام الاتصال.')}));
+
 let clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(started&&!ended&&document.getElementById('report').style.display!=='flex'){
  let strafe=(keys.d||keys.arrowright||mobile.right?1:0)-(keys.a||keys.arrowleft||mobile.left?1:0);
