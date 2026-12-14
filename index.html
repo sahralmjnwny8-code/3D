@@ -16,7 +16,7 @@
 .pad{display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px;gap:5px}
 button{border:1px solid #8bdfff88;background:#0d2946dd;color:white;border-radius:12px;font-size:17px;font-weight:bold;padding:10px;touch-action: manipulation}
 button:active{background:#17649a}
-.pad button{padding:0;font-size:20px}.up{grid-column:2}.left{grid-column:1;grid-row:2}.down{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}
+.pad button{padding:0;font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none}.up{grid-column:2}.left{grid-column:1;grid-row:2}.down{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}
 .actions{display:flex;flex-direction:column;gap:8px}.actions button{min-width:94px}
 #overlay{position:fixed;inset:0;background:radial-gradient(ellipse,#152b45ee,#030711f5);display:flex;align-items:center;justify-content:center;padding:22px;z-index:5}
 #card{max-width:460px;width:100%;text-align:center;padding:26px;border:1px solid #5ebbe788;border-radius:22px;background:#08182beF;box-shadow:0 20px 80px #000b}
@@ -68,7 +68,7 @@ const grid=new THREE.GridHelper(34,34,0x41627a,0x314657);grid.position.y=.012;sc
 const wallMat=new THREE.MeshStandardMaterial({color:0x14283b,metalness:.45,roughness:.6});
 function wall(x,z,w,d,h=2.7){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallMat);m.position.set(x,h/2,z);m.castShadow=true;m.receiveShadow=true;scene.add(m)}
 wall(0,-13,34,.5);wall(0,13,34,.5);wall(-17,0,.5,26);wall(17,0,.5,26);
-wall(-7,-5,.5,9);wall(7,5,.5,9);wall(0,7,9,.5);wall(0,-7,9,.5);
+// Interior partitions removed to keep the starting area open and traversable.
 const accent=new THREE.MeshStandardMaterial({color:0x1b5974,emissive:0x07334c,roughness:.35});
 function crate(x,z,s=1){let m=new THREE.Mesh(new THREE.BoxGeometry(s,1,s),new THREE.MeshStandardMaterial({color:0x344b5e,metalness:.5,roughness:.6}));m.position.set(x,.5,z);m.castShadow=true;m.receiveShadow=true;scene.add(m)}
 [[-12,-8],[-11,8],[12,-8],[11,8],[-3,10],[3,-10]].forEach(([x,z])=>crate(x,z,1.4));
@@ -83,14 +83,14 @@ const player=makeCrew(0x21a8df,0,0,'أنت');
 player.visible=false;
 const botColors=[0xe34e5b,0x62c978,0xe6b84b,0x9d75df,0xe58c4c,0x42c4b7,0xd56fa8,0x9ab3c9,0xb6d65a,0xd58a43,0x7c8cff];
 const botNames=['أحمر','أخضر','أصفر','بنفسجي','برتقالي','فيروزي','وردي','فضي','ليموني','نحاسي','أزرق'];
-const spawn=[[-12,-9],[12,-9],[-12,9],[12,9],[0,10],[-5,-10],[5,10],[-10,0],[10,0],[5,-10],[-5,10]];
+const spawn=[[-5,-4],[5,-4],[-5,4],[5,4],[0,6],[-8,-2],[8,-2],[-8,3],[8,3],[0,-6],[3,0]];
 const bots=botColors.map((c,i)=>({mesh:makeCrew(c,spawn[i][0],spawn[i][1],botNames[i]),alive:true,angle:Math.random()*6.28,target:null,think:0}));
-const taskPositions=[[-12,0],[11,0],[0,10]];
+const taskPositions=[[-4,-3],[4,-3],[0,6]];
 const taskMeshes=[];
 taskPositions.forEach(([x,z],i)=>{let base=new THREE.Mesh(new THREE.BoxGeometry(1.2,.85,.55),new THREE.MeshStandardMaterial({color:0x254c63,metalness:.5}));base.position.set(x,.55,z);base.castShadow=true;scene.add(base);let orb=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),new THREE.MeshStandardMaterial({color:0x27f2c2,emissive:0x0b9e79,emissiveIntensity:2}));orb.position.set(x,.95,z+.32);scene.add(orb);taskMeshes.push({base,orb,done:false});});
 const keys={};let mobile={up:false,down:false,left:false,right:false};let completed=0,started=false,ended=false,nearTask=null,role='crew',impostorIndex=Math.floor(Math.random()*bots.length),lastAttack=0,reported=false,yaw=0,pitch=0,attackWarning=0;
 let maxOut=3,morphDuration=30,outs=0,morphUntil=0,originalColors=[];
-const obstacles=[[-7,-5,.5,9],[7,5,.5,9],[0,7,9,.5],[0,-7,9,.5],[-12,-8,1.4,1.4],[-11,8,1.4,1.4],[12,-8,1.4,1.4],[11,8,1.4,1.4],[-3,10,1.4,1.4],[3,-10,1.4,1.4]];
+const obstacles=[[-12,-8,1.4,1.4],[-11,8,1.4,1.4],[12,-8,1.4,1.4],[11,8,1.4,1.4],[-3,10,1.4,1.4],[3,-10,1.4,1.4]];
 const status=document.getElementById('status'),hint=document.getElementById('hint'),count=document.getElementById('count'),roleEl=document.getElementById('role');
 function say(t){hint.textContent=t}
 function dist(a,b){return Math.hypot(a.position.x-b.position.x,a.position.z-b.position.z)}
@@ -105,7 +105,7 @@ document.getElementById('use').onclick=doUse;document.getElementById('reportBtn'
 document.getElementById('continue').onclick=()=>{document.getElementById('report').style.display='none';if(ended)location.reload()};
 document.getElementById('start').onclick=()=>{maxOut=Number(document.getElementById('maxOut').value);morphDuration=Number(document.getElementById('morphTime').value);started=true;document.getElementById('overlay').style.display='none';if(Math.random()<.25){role='impostor';impostorIndex=-1;roleEl.textContent='الدور: متحوّل';document.getElementById('morph').style.display='block';say('أنت المتحوّل! تنكّر ثم تحرّك بين الطاقم.');}else{role='crew';impostorIndex=Math.floor(Math.random()*bots.length);roleEl.textContent='الدور: طاقم';say('أنجز 3 مهام وانتبه للمتحوّل بين أفراد الطاقم.');}};
 document.getElementById('morph').onclick=()=>{if(!started||ended||role!=='impostor')return;if(performance.now()<morphUntil){say('التنكّر نشط بالفعل.');return;}const target=bots.find(b=>b.alive&&dist(player,b.mesh)<5);if(!target){say('اقترب من أحد أفراد الطاقم لتقليد مظهره.');return;}originalColors=[];player.children.forEach(o=>{if(o.material&&o.material.color){originalColors.push([o,o.material.color.getHex()]);o.material.color.copy(target.mesh.children[0].material.color);}});morphUntil=performance.now()+morphDuration*1000;say('أنت متنكر الآن لمدة '+morphDuration+' ثانية.');};
-document.querySelectorAll('[data-move]').forEach(b=>{let k=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();mobile[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>mobile[k]=false));});
+document.querySelectorAll('[data-move]').forEach(b=>{const k=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();mobile[k]=true;try{b.setPointerCapture(e.pointerId)}catch(_){}});b.addEventListener('contextmenu',e=>e.preventDefault());});\naddEventListener('pointerup',()=>{mobile.up=mobile.down=mobile.left=mobile.right=false;});addEventListener('pointercancel',()=>{mobile.up=mobile.down=mobile.left=mobile.right=false;});
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '||e.key.toLowerCase()==='e')doUse()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(!dragging||!started)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.003,-.65,.65)});['pointerup','pointercancel'].forEach(ev=>renderer.domElement.addEventListener(ev,()=>dragging=false));
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
