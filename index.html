@@ -9,7 +9,7 @@
 #game{position:fixed;inset:0}canvas{display:block}
 #hud{position:fixed;inset:0;pointer-events:none}
 .panel{background:rgba(5,12,25,.78);border:1px solid rgba(130,190,255,.3);border-radius:14px;padding:10px 13px;backdrop-filter:blur(8px);box-shadow:0 5px 25px #0006}
-#top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+#top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start} #mapBox{position:absolute;top:86px;left:12px;width:142px;padding:6px} #map{width:128px;height:98px;display:block} #morph{display:none} #settings{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:right;margin:12px 0} #settings label{font-size:12px;color:#b8d7ec} #settings select{width:100%;margin-top:4px;background:#102c45;color:white;border:1px solid #5ebbe7;border-radius:8px;padding:7px} #voteChoices{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:12px 0}
 #status{font-weight:bold;color:#8de7ff}#tasks{font-size:13px;line-height:1.6;max-width:190px}
 #hint{position:absolute;bottom:105px;left:50%;transform:translateX(-50%);text-align:center;min-width:220px}
 #controls{position:absolute;bottom:15px;left:15px;right:15px;display:flex;justify-content:space-between;align-items:end;pointer-events:auto}
@@ -35,21 +35,22 @@ h1{margin:0 0 10px;color:#8de7ff;font-size:30px}p{line-height:1.7;color:#d3e5f4}
   <div class="panel"><div id="status">استكشف السفينة</div><div class="small" id="role">الدور: طاقم</div></div>
   <div class="panel" id="tasks">المهام: <span id="count">0 / 3</span><br><span id="taskNames">فعّل 3 أجهزة مضيئة</span></div>
  </div>
+ <div id="mapBox" class="panel"><canvas id="map" width="256" height="196"></canvas></div>
  <div id="hint" class="panel">تحرّك نحو الأجهزة المضيئة وأكمل مهامك</div>
  <div id="controls">
   <div class="pad">
    <button class="up" data-move="up">▲</button><button class="left" data-move="left">◀</button>
    <button class="down" data-move="down">▼</button><button class="right" data-move="right">▶</button>
   </div>
-  <div class="actions"><button id="use">استخدام</button><button id="reportBtn">بلاغ</button></div>
+  <div class="actions"><button id="use">استخدام</button><button id="morph">تنكّر</button><button id="reportBtn">بلاغ</button></div>
  </div>
- <div id="report"><div class="panel"><h2 id="reportTitle">اجتماع طارئ</h2><p id="reportText"></p><button id="continue">متابعة الجولة</button></div></div>
+ <div id="report"><div class="panel"><h2 id="reportTitle">اجتماع طارئ</h2><p id="reportText"></p><div id="voteChoices"></div><button id="continue">متابعة الجولة</button></div></div>
 </div>
 <div id="overlay"><div id="card">
  <h1>مهمة الفضاء</h1>
  <p>لعبة ثلاثية الأبعاد أصلية مستوحاة من ألعاب الاستنتاج والخداع.<br>أنجز المهام، راقب تصرفات الطاقم، واكتشف المخادع قبل فوات الأوان.</p>
  <p class="small">التحكم: أزرار الحركة أو WASD والأسهم. اسحب الشاشة لتغيير اتجاه النظر. اقترب من الجهاز ثم اضغط «استخدام».</p>
- <button id="start">ابدأ المهمة</button>
+ <div id="settings"><label>عدد اللاعبين<select id="playerCount"><option value="12">12 لاعباً</option></select></label><label>عدد المتحوّلين<select id="morphCount"><option value="1">1</option></select></label><label>الحد الأقصى للاستبعادات<select id="maxOut"><option value="3">3</option><option value="2">2</option><option value="4">4</option></select></label><label>مدة التنكّر<select id="morphTime"><option value="30">30 ثانية</option><option value="20">20 ثانية</option><option value="45">45 ثانية</option></select></label></div><button id="start">ابدأ المهمة</button>
  <p class="small">نسخة تجريبية فردية: لاعب واحد و11 شخصية آلية. لا يوجد اتصال أونلاين أو صوت مشترك بعد.</p>
  </div></div>
 <script type="module">
@@ -86,20 +87,22 @@ const taskPositions=[[-12,0],[11,0],[0,10]];
 const taskMeshes=[];
 taskPositions.forEach(([x,z],i)=>{let base=new THREE.Mesh(new THREE.BoxGeometry(1.2,.85,.55),new THREE.MeshStandardMaterial({color:0x254c63,metalness:.5}));base.position.set(x,.55,z);base.castShadow=true;scene.add(base);let orb=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),new THREE.MeshStandardMaterial({color:0x27f2c2,emissive:0x0b9e79,emissiveIntensity:2}));orb.position.set(x,.95,z+.32);scene.add(orb);taskMeshes.push({base,orb,done:false});});
 const keys={};let mobile={up:false,down:false,left:false,right:false};let completed=0,started=false,ended=false,nearTask=null,role='crew',impostorIndex=Math.floor(Math.random()*bots.length),lastAttack=0,reported=false,yaw=0,pitch=0,attackWarning=0;
+let maxOut=3,morphDuration=30,outs=0,morphUntil=0,originalColors=[];
 const obstacles=[[-7,-5,.5,9],[7,5,.5,9],[0,7,9,.5],[0,-7,9,.5],[-12,-8,1.4,1.4],[-11,8,1.4,1.4],[12,-8,1.4,1.4],[11,8,1.4,1.4],[-3,10,1.4,1.4],[3,-10,1.4,1.4]];
 const status=document.getElementById('status'),hint=document.getElementById('hint'),count=document.getElementById('count'),roleEl=document.getElementById('role');
 function say(t){hint.textContent=t}
 function dist(a,b){return Math.hypot(a.position.x-b.position.x,a.position.z-b.position.z)}
 function moveActor(obj,dx,dz,speed){const r=.48;let nx=THREE.MathUtils.clamp(obj.position.x+dx*speed,-15.8,15.8),nz=THREE.MathUtils.clamp(obj.position.z+dz*speed,-11.8,11.8);const blocked=(x,z)=>obstacles.some(([ox,oz,w,d])=>Math.abs(x-ox)<w/2+r&&Math.abs(z-oz)<d/2+r);if(!blocked(nx,obj.position.z))obj.position.x=nx;if(!blocked(obj.position.x,nz))obj.position.z=nz;if(dx||dz)obj.rotation.y=Math.atan2(dx,dz)}
 function nearestTask(){let best=null,bd=2.2;for(const t of taskMeshes){if(t.done)continue;let p=new THREE.Vector3(t.base.position.x,0,t.base.position.z);let d=dist(player,p);if(d<bd){bd=d;best=t}}return best}
-function doUse(){if(!started||ended)return;if(role==='impostor'){say('أنت المخادع! اقترب من أحد أفراد الطاقم واضغط استخدام.');let target=bots.find(b=>b.alive&&dist(player,b.mesh)<1.8);if(target){target.alive=false;scene.remove(target.mesh);say('تم إخراج لاعب من الجولة. لا تلفت الانتباه!');if(bots.filter(b=>b.alive).length<=1)finish(false);}return}
+function doUse(){if(!started||ended)return;if(role==='impostor'){say('أنت المخادع! اقترب من أحد أفراد الطاقم واضغط استخدام.');let target=bots.find(b=>b.alive&&dist(player,b.mesh)<1.8);if(target&&outs<maxOut){target.alive=false;scene.remove(target.mesh);outs++;say('تم استبعاد لاعب من الجولة. ('+outs+'/'+maxOut+')');if(bots.filter(b=>b.alive).length<=1)finish(false);}else if(outs>=maxOut)say('وصلت إلى الحد الأقصى للاستبعادات.');return}
  let t=nearestTask();if(t){t.done=true;completed++;t.orb.material.color.set(0x777777);t.orb.material.emissive.set(0x111111);count.textContent=completed+' / 3';say('ممتاز! تم إنجاز المهمة.');if(completed===3)finish(true)}else say('اقترب أكثر من جهاز المهمة المضيء.')}
 function showMeeting(title,text){document.getElementById('reportTitle').textContent=title;document.getElementById('reportText').textContent=text;document.getElementById('report').style.display='flex';}
 function finish(win){ended=true;const title=win?'فوز الطاقم!':(role==='impostor'?'فوز المخادع!':'انتهت الجولة');const message=win?'أنجزت جميع المهام بنجاح. أحسنت!':(role==='impostor'?'نجح المخادع في تقليل عدد أفراد الطاقم.':'اقترب منك المخادع وانتهت الجولة. حاول مرة أخرى.');showMeeting(title,message);}
-function report(){if(!started||ended)return;let dead=bots.filter(b=>!b.alive).length;if(dead===0){say('لا يوجد شيء للإبلاغ عنه حالياً.');return}showMeeting('اجتماع طارئ','تم استدعاء اجتماع بعد اكتشاف لاعب خارج الجولة. راقب تحركات الشخصيات في الجولة القادمة.');}
+function report(){if(!started||ended)return;showMeeting('اجتماع طارئ','اجتماع تجريبي: اختر لاعباً للتصويت عليه.');const box=document.getElementById('voteChoices');box.innerHTML='';bots.forEach((b,i)=>{if(!b.alive)return;const btn=document.createElement('button');btn.textContent=b.mesh.userData.name;btn.onclick=()=>{const correct=role==='crew'&&i===impostorIndex;document.getElementById('reportText').textContent=correct?'تم كشف المتحوّل!':'لم يتم اختيار المتحوّل.';box.innerHTML='';if(correct)finish(true);};box.appendChild(btn);});}
 document.getElementById('use').onclick=doUse;document.getElementById('reportBtn').onclick=report;
 document.getElementById('continue').onclick=()=>{document.getElementById('report').style.display='none';if(ended)location.reload()};
-document.getElementById('start').onclick=()=>{started=true;document.getElementById('overlay').style.display='none';if(Math.random()<.25){role='impostor';roleEl.textContent='الدور: مخادع';say('أنت المخادع! اقترب من أحد أفراد الطاقم واضغط استخدام.');}else{role='crew';roleEl.textContent='الدور: طاقم';say('أنجز 3 مهام وانتبه للمخادع بين 11 لاعباً آلياً.');}};
+document.getElementById('start').onclick=()=>{maxOut=Number(document.getElementById('maxOut').value);morphDuration=Number(document.getElementById('morphTime').value);started=true;document.getElementById('overlay').style.display='none';if(Math.random()<.25){role='impostor';roleEl.textContent='الدور: متحوّل';document.getElementById('morph').style.display='block';say('أنت المتحوّل! تنكّر ثم تحرّك بين الطاقم.');}else{role='crew';roleEl.textContent='الدور: طاقم';say('أنجز 3 مهام وانتبه للمتحوّل بين أفراد الطاقم.');}};
+document.getElementById('morph').onclick=()=>{if(!started||ended||role!=='impostor')return;if(performance.now()<morphUntil){say('التنكّر نشط بالفعل.');return;}const target=bots.find(b=>b.alive&&dist(player,b.mesh)<5);if(!target){say('اقترب من أحد أفراد الطاقم لتقليد مظهره.');return;}originalColors=[];player.children.forEach(o=>{if(o.material&&o.material.color){originalColors.push([o,o.material.color.getHex()]);o.material.color.copy(target.mesh.children[0].material.color);}});morphUntil=performance.now()+morphDuration*1000;say('أنت متنكر الآن لمدة '+morphDuration+' ثانية.');};
 document.querySelectorAll('[data-move]').forEach(b=>{let k=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();mobile[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>mobile[k]=false));});
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '||e.key.toLowerCase()==='e')doUse()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(!dragging||!started)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.003,-.65,.65)});['pointerup','pointercancel'].forEach(ev=>renderer.domElement.addEventListener(ev,()=>dragging=false));
@@ -116,8 +119,10 @@ function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta
  nearTask=nearestTask();if(nearTask&&role==='crew')say('اضغط «استخدام» لإكمال المهمة.'); 
  if(role==='impostor'&&bots.some(b=>b.alive&&dist(player,b.mesh)<1.8))say('اضغط «استخدام» لإخراج لاعب قريب.');
 }
+if(morphUntil&&performance.now()>morphUntil){originalColors.forEach(([o,c])=>o.material.color.setHex(c));originalColors=[];morphUntil=0;say('انتهى وقت التنكّر.');}
 camera.position.set(player.position.x,1.58,player.position.z);const look=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));camera.lookAt(camera.position.clone().add(look));
-renderer.render(scene,camera);}
+drawMap();renderer.render(scene,camera);}
+function drawMap(){const c=document.getElementById('map'),x=c.getContext('2d');x.clearRect(0,0,256,196);x.fillStyle='#10283b';x.fillRect(0,0,256,196);x.strokeStyle='#5a8198';x.strokeRect(4,4,248,188);taskMeshes.forEach(t=>{if(!t.done){x.fillStyle='#28e6b9';x.beginPath();x.arc(128+t.base.position.x*6,98+t.base.position.z*6,5,0,Math.PI*2);x.fill();}});bots.forEach(b=>{if(b.alive){x.fillStyle='#ff7582';x.beginPath();x.arc(128+b.mesh.position.x*6,98+b.mesh.position.z*6,4,0,Math.PI*2);x.fill();}});x.fillStyle='#62dfff';x.beginPath();x.arc(128+player.position.x*6,98+player.position.z*6,6,0,Math.PI*2);x.fill();}
 animate();
 </script>
 </body></html>
