@@ -10,7 +10,7 @@
 #hud{position:fixed;inset:0;pointer-events:none}
 .panel{background:rgba(5,12,25,.78);border:1px solid rgba(130,190,255,.3);border-radius:14px;padding:10px 13px;backdrop-filter:blur(8px);box-shadow:0 5px 25px #0006}
 #top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start} #mapBox{position:absolute;top:86px;left:12px;width:142px;padding:6px} #map{width:128px;height:98px;display:block} #morph{display:none} #settings{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:right;margin:12px 0} #settings label{font-size:12px;color:#b8d7ec} #settings select{width:100%;margin-top:4px;background:#102c45;color:white;border:1px solid #5ebbe7;border-radius:8px;padding:7px} #voteChoices{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:12px 0}
-#status{font-weight:bold;color:#8de7ff}#tasks{font-size:13px;line-height:1.6;max-width:190px}
+#status{font-weight:bold;color:#8de7ff}#tasks{font-size:13px;line-height:1.6;max-width:190px}#count{direction:ltr;unicode-bidi:isolate;display:inline-block}
 #hint{position:absolute;bottom:105px;left:50%;transform:translateX(-50%);text-align:center;min-width:220px}
 #controls{position:absolute;bottom:15px;left:15px;right:15px;display:flex;justify-content:space-between;align-items:end;pointer-events:auto}
 .pad{display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px;gap:5px}
@@ -79,6 +79,8 @@ function makeCrew(color,x,z,name){
  g.position.set(x,0,z);scene.add(g);g.userData={name};return g;
 }
 const player=makeCrew(0x21a8df,0,0,'أنت');
+// Hide the local avatar: the first-person camera is inside its opaque body.
+player.visible=false;
 const botColors=[0xe34e5b,0x62c978,0xe6b84b,0x9d75df,0xe58c4c,0x42c4b7,0xd56fa8,0x9ab3c9,0xb6d65a,0xd58a43,0x7c8cff];
 const botNames=['أحمر','أخضر','أصفر','بنفسجي','برتقالي','فيروزي','وردي','فضي','ليموني','نحاسي','أزرق'];
 const spawn=[[-12,-9],[12,-9],[-12,9],[12,9],[0,10],[-5,-10],[5,10],[-10,0],[10,0],[5,-10],[-5,10]];
